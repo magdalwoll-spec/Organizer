@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lernplaner">
+<title>Lernplaner</title>
+<style>
+  :root{
+    --bg:#f3f4fa; --card:#fff; --text:#1c1d33; --muted:#7b7e9a; --line:#e7e8f2;
+    --accent:#6c5ce7; --accent2:#a66cff; --accent-soft:#efecff;
+    --orange:#ff8a00; --orange-soft:#fff3e3; --red:#ef4444; --red-soft:#ffecec;
+    --green:#22c55e; --yellow:#facc15;
+    --radius:20px; --shadow:0 6px 24px rgba(40,40,90,.08);
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);font-size:16px;line-height:1.4;min-height:100vh;
+    padding-bottom:calc(84px + var(--safe-b));}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+  input,select,textarea{font:inherit;font-size:16px;color:var(--text)}
+  .app{max-width:640px;margin:0 auto;padding:calc(14px + var(--safe-t)) 16px 16px}
+  h1{font-size:28px;margin:4px 0 2px;letter-spacing:-.5px}
+  h2{font-size:19px;margin:22px 0 10px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:14px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
+  .row{display:flex;align-items:center;gap:10px}
+  .spacer{flex:1}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+  .info-chip{background:#eaf2ff;color:#2a5bd7}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;font-weight:650;background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(108,92,231,.3)}
+  .btn.full{width:100%}
+  .btn.ghost{background:var(--accent-soft);color:var(--accent);box-shadow:none}
+  .btn.danger{background:var(--red-soft);color:var(--red);box-shadow:none}
+  .btn.small{padding:8px 12px;font-size:14px;border-radius:12px}
+  .iconbtn{width:40px;height:40px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);display:inline-flex;align-items:center;justify-content:center;font-size:18px;position:relative;overflow:hidden}
+
+  /* Tabbar */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px calc(8px + var(--safe-b));z-index:20}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:600;color:var(--muted);padding:4px 0;border-radius:12px}
+  .tab .ic{font-size:22px;line-height:1;filter:grayscale(1);opacity:.6}
+  .tab.on{color:var(--accent)}
+  .tab.on .ic{filter:none;opacity:1}
+
+  /* Subject stripe */
+  .stripe{position:absolute;left:0;top:0;bottom:0;width:6px}
+  .subj-dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .exam-title{font-weight:750;font-size:18px;letter-spacing:-.2px}
+  .exam-meta{color:var(--muted);font-size:13.5px}
+
+  /* Countdown */
+  .cd-big{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 6px}
+  .cd-box{border-radius:16px;padding:12px 4px 8px;text-align:center;background:#f1f2f8;color:var(--text);transition:background .4s,color .4s}
+  .cd-box b{display:block;font-size:34px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+  .cd-box span{font-size:11.5px;font-weight:600;opacity:.75;text-transform:uppercase;letter-spacing:.4px}
+  .cd-orange .cd-box{background:linear-gradient(160deg,#ffb347,#ff8a00);color:#fff;box-shadow:0 6px 16px rgba(255,138,0,.28)}
+  .cd-red .cd-box{background:linear-gradient(160deg,#ff6b6b,#e11d48);color:#fff;box-shadow:0 6px 16px rgba(225,29,72,.28)}
+  .cd-neutral .cd-box{background:linear-gradient(160deg,#f4f3ff,#e9e7fb);color:#3b3470}
+  .cd-past{font-weight:700;color:var(--muted);padding:6px 0}
+  .cd-small{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;padding:6px 10px;border-radius:10px;display:inline-block;background:#f1f2f8;color:#3b3470}
+  .cd-small b{font-size:18px;font-weight:800}
+  .cd-small.cd-orange{background:var(--orange-soft);color:#c25e00}
+  .cd-small.cd-red{background:var(--red-soft);color:#c81e3a}
+
+  /* Progress */
+  .pbar{height:10px;border-radius:99px;background:#eceef6;overflow:hidden}
+  .pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s}
+  .pbar.done i{background:linear-gradient(90deg,#22c55e,#4ade80)}
+  .pct{font-weight:800;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+
+  /* Home */
+  .hero-badge{display:inline-block;background:linear-gradient(90deg,#ff7a18,#ff3d71);color:#fff;font-weight:800;padding:6px 12px;border-radius:999px;font-size:14px;letter-spacing:.2px;box-shadow:0 4px 12px rgba(255,61,113,.3)}
+  .hero-badge.calm{background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 4px 12px rgba(108,92,231,.3)}
+  .hero-badge.go{background:linear-gradient(90deg,#16a34a,#22c55e);box-shadow:0 4px 12px rgba(34,197,94,.3)}
+  .goals{margin-top:12px;background:#f7f7fc;border-radius:14px;padding:10px 12px}
+  .goals-h{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .goal{display:flex;align-items:center;gap:10px;padding:5px 0;font-weight:600}
+  .goal .ck{width:22px;height:22px;border-radius:7px;border:2px solid #cfd1e4;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none;color:#fff}
+  .goal.ok .ck{background:var(--green);border-color:var(--green)}
+  .goal.ok .gl{color:var(--muted);text-decoration:line-through}
+  .later{font-size:13px;color:#b45309;margin-top:6px}
+  .empty{text-align:center;padding:30px 16px}
+  .empty .big{font-size:52px}
+
+  /* Plan */
+  .weeknav{display:flex;align-items:center;gap:8px;margin:12px 0}
+  .weeknav .mid{flex:1;text-align:center}
+  .weeknav .kw{font-weight:800;font-size:17px}
+  .datepick{position:relative}
+  .datepick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .grid{display:grid;grid-template-columns:30px repeat(5,minmax(0,1fr));grid-template-rows:auto repeat(8,54px);gap:4px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px 6px}
+  .gh{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0 6px;border-radius:10px}
+  .gh b{display:block;font-size:14px;color:var(--text)}
+  .gh.today{background:var(--accent);color:#fff}
+  .gh.today b{color:#fff}
+  .gp{font-size:12px;font-weight:800;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+  .gp small{font-size:9px;font-weight:600}
+  .lesson{border-radius:11px;padding:5px 4px;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    position:relative;overflow:hidden;word-break:break-word;hyphens:auto;line-height:1.15;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+  .lesson .ltime{font-size:9.5px;font-weight:600;opacity:.85;margin-top:2px}
+  .lesson.has-exam{outline:3px solid #1c1d33;outline-offset:-3px}
+  .lesson .xtag{position:absolute;top:3px;right:3px;font-size:11px;background:#fff;color:#1c1d33;border-radius:6px;padding:0 3px;line-height:16px;font-weight:800}
+  .lesson .xbar{position:absolute;left:0;right:0;bottom:0;background:#1c1d33;color:#fff;font-size:9.5px;font-weight:800;padding:2px 0;letter-spacing:.3px}
+  .lesson.past-day{opacity:.55}
+  .free{border-radius:11px}
+  .editing .free{border:2px dashed #d5d7e8;display:flex;align-items:center;justify-content:center;color:#b5b8d0;font-size:20px}
+  .editing .lesson{animation:wob .9s ease-in-out infinite alternate}
+  @keyframes wob{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+  .edit-banner{background:var(--accent-soft);color:#4a3db8;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+
+  /* List */
+  .xitem{display:block;width:100%;text-align:left}
+  .xitem .top{display:flex;align-items:flex-start;gap:10px}
+  .done-item{opacity:.75}
+  .section-toggle{display:flex;align-items:center;gap:8px;width:100%;font-size:19px;font-weight:700;margin:22px 0 10px}
+
+  /* Detail */
+  .back{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-weight:650;padding:6px 0}
+  .dhead{border-radius:var(--radius);padding:18px;color:#fff;box-shadow:var(--shadow);margin-bottom:14px}
+  .dhead .t{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .dhead .m{opacity:.9;font-size:14.5px}
+  .finished{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-align:center;font-weight:800;font-size:22px;padding:16px;border-radius:16px;margin-top:12px;animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(.8);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+  .ci{border-top:1px solid var(--line);padding:14px 0}
+  .ci:first-of-type{border-top:0;padding-top:4px}
+  .ci-head{display:flex;align-items:center;gap:12px}
+  .cbox{width:30px;height:30px;border-radius:10px;border:2.5px solid #cfd1e4;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:17px;color:#fff;font-weight:800;transition:all .2s}
+  .cbox.on{background:var(--green);border-color:var(--green);transform:scale(1.04)}
+  .cbox.locked{opacity:.9}
+  .ci-title{font-weight:700;font-size:16.5px}
+  .ci-title.on{color:var(--muted);text-decoration:line-through}
+  .ci-hint{font-size:13px;color:var(--muted)}
+  .ci-body{margin:10px 0 0 42px}
+  .qbox{background:#fffbea;border:1px solid #f6e7a6;border-radius:14px;padding:10px}
+  .qbox-h{font-size:13px;font-weight:700;color:#8a6d00;margin-bottom:6px}
+  .inrow{display:flex;gap:8px}
+  .inrow input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;outline:none}
+  .inrow input:focus{border-color:var(--accent)}
+  .qitem{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px}
+  .qitem .qt{flex:1;word-break:break-word}
+  .qitem .qt.on{text-decoration:line-through;color:var(--muted)}
+  .del{color:#b5b8d0;font-size:18px;padding:2px 6px}
+  .smallbox{width:24px;height:24px;border-radius:8px;border:2px solid #cfd1e4;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex:none}
+  .smallbox.on{background:var(--green);border-color:var(--green)}
+  .attempts{font-size:24px;letter-spacing:2px;margin:6px 0;word-break:break-all}
+  .tbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .tbtn{border-radius:14px;padding:10px 4px;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tbtn .e{font-size:22px}
+  .tbtn.r{background:#ffecec;color:#b91c1c}
+  .tbtn.y{background:#fff8d6;color:#8a6d00}
+  .tbtn.g{background:#e6f9ee;color:#15803d}
+  .status{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;margin-top:4px}
+  .status.again{background:var(--orange-soft);color:#c25e00}
+  .status.ok{background:#e6f9ee;color:#15803d}
+  .status.none{background:#f1f2f8;color:var(--muted)}
+  .review{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:var(--radius);padding:16px;background:linear-gradient(135deg,#eef2ff,#f5f0ff);border:2px solid #dcd7ff;margin-bottom:14px}
+  .review .ri{font-size:30px}
+  .review .rt{font-weight:800;font-size:17px}
+  .review .rc{font-size:13.5px;color:var(--muted)}
+  .review.glow{background:linear-gradient(135deg,#ffd76a,#ff9f43);border-color:#ffb020;color:#3a2400;animation:glow 1.6s ease-in-out infinite}
+  .review.glow .rc{color:#5a3a00}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,159,67,.55),0 6px 20px rgba(255,159,67,.35)}50%{box-shadow:0 0 0 10px rgba(255,159,67,0),0 6px 28px rgba(255,159,67,.6)}}
+
+  /* Sheet */
+  .sheet-wrap{position:fixed;inset:0;background:rgba(20,20,40,.42);z-index:50;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+  .sheet-wrap.open{opacity:1;pointer-events:auto}
+  .sheet{background:var(--card);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:10px 18px calc(20px + var(--safe-b));max-height:88vh;overflow:auto;transform:translateY(30px);transition:transform .25s}
+  .sheet-wrap.open .sheet{transform:none}
+  .grab{width:42px;height:5px;border-radius:9px;background:#d9dbe8;margin:0 auto 12px}
+  .sheet h3{margin:0 0 4px;font-size:20px}
+  .field{margin:14px 0}
+  .field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .field input,.field select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff;outline:none;-webkit-appearance:none;appearance:none}
+  .field select{background-image:linear-gradient(45deg,transparent 50%,#999 50%),linear-gradient(135deg,#999 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+  .field input:focus,.field select:focus{border-color:var(--accent)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btns{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .palette{display:flex;flex-wrap:wrap;gap:8px}
+  .sw{width:34px;height:34px;border-radius:10px;border:3px solid transparent}
+  .sw.on{border-color:#1c1d33}
+  .subjrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border-bottom:1px solid var(--line);text-align:left}
+  .exam-in-sheet{border-radius:16px;padding:12px;background:#f7f7fc;margin-top:10px}
+
+  .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#1c1d33;color:#fff;padding:11px 18px;border-radius:14px;font-weight:600;font-size:14.5px;z-index:70;opacity:0;transition:all .25s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+  .celebrate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:75;pointer-events:none}
+  .celebrate div{background:#fff;border-radius:24px;padding:22px 28px;font-size:28px;font-weight:900;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .5s ease;
+    background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<nav class="tabbar">
+  <button class="tab" data-a="tab" data-v="home"><span class="ic">🏠</span>Heute dran</button>
+  <button class="tab" data-a="tab" data-v="plan"><span class="ic">📅</span>Stundenplan</button>
+  <button class="tab" data-a="tab" data-v="list"><span class="ic">📝</span>Überprüfungen</button>
+</nav>
+
+<div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Konstanten ---------- */
+const STORE_KEY = 'lernplaner.v1';
+const PERIODS = [
+  ['07:45','08:30'],['08:35','09:20'],['09:35','10:20'],['10:25','11:10'],
+  ['11:30','12:15'],['12:20','13:05'],['13:25','14:10'],['14:10','14:55']
+];
+const DAY_SHORT = ['Mo','Di','Mi','Do','Fr'];
+const DAY_LONG = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const PALETTE = ['#16a34a','#0d9488','#e11d48','#f59e0b','#65a30d','#a16207','#2563eb','#7c3aed','#db2777','#92400e','#0891b2','#ea580c','#4f46e5','#c026d3','#475569','#0ea5e9','#84cc16','#f43f5e'];
+
+const DEFAULT_SUBJECTS = {
+  erd:{name:'Erdkunde',short:'Erdk.',color:'#16a34a'},
+  sk:{name:'Sozialkunde',short:'Sozi',color:'#0d9488'},
+  it:{name:'Italienisch',short:'Ital.',color:'#e11d48'},
+  de:{name:'Deutsch',short:'Deutsch',color:'#f59e0b'},
+  bio:{name:'Biologie',short:'Bio',color:'#65a30d'},
+  rel:{name:'Religion',short:'Reli',color:'#a16207'},
+  en:{name:'Englisch',short:'Engl.',color:'#2563eb'},
+  ma:{name:'Mathe',short:'Mathe',color:'#7c3aed'},
+  fr:{name:'Französisch',short:'Franz.',color:'#db2777'},
+  ge:{name:'Geschichte',short:'Gesch.',color:'#92400e'},
+  sp:{name:'Sport',short:'Sport',color:'#0891b2'},
+  ch:{name:'Chemie',short:'Chemie',color:'#ea580c'},
+  ph:{name:'Physik',short:'Physik',color:'#4f46e5'},
+  ku:{name:'Kunst',short:'Kunst',color:'#c026d3'},
+  inf:{name:'Informatik',short:'Info',color:'#475569'}
+};
+const DEFAULT_TT = [
+  [['erd',1,2],['sk',3,3],['it',4,4],['de',5,5],['bio',6,6]],
+  [['rel',1,2],['it',3,4],['en',5,5],['ma',6,6]],
+  [['fr',1,2],['de',3,4],['ge',5,6],['sp',7,8]],
+  [['ma',1,2],['en',3,4],['it',5,5],['ch',6,6]],
+  [['ph',1,2],['ku',3,4],['fr',5,5],['inf',7,7]]
+];
+
+/* ---------- Helfer ---------- */
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const dayOnly = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+const fmtDate = d => pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.';
+const fmtDateY = d => fmtDate(d)+d.getFullYear();
+const weekdayIdx = d => (d.getDay()+6)%7; // Mo=0
+const monday = d => addDays(dayOnly(d), -weekdayIdx(d));
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(),0,1));
+  return Math.ceil(((t - y0) / 864e5 + 1) / 7);
+}
+function textColor(hex){
+  const h = hex.replace('#',''); const r=parseInt(h.substr(0,2),16), g=parseInt(h.substr(2,2),16), b=parseInt(h.substr(4,2),16);
+  return (0.299*r+0.587*g+0.114*b) > 170 ? '#1c1d33' : '#fff';
+}
+function periodLabel(from,to){ return from===to ? from+'. Std' : from+'.–'+to+'. Std'; }
+
+/* ---------- Daten ---------- */
+let S = load();
+function defaultState(){
+  return {
+    v:1,
+    subjects: JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+    timetable: DEFAULT_TT.map(day => day.map(([s,f,t]) => ({id:uid(),subj:s,from:f,to:t}))),
+    exams: []
+  };
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const d = JSON.parse(raw); if(d && d.subjects && d.timetable && d.exams) return d; }
+  }catch(e){}
+  return defaultState();
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){ toast('Speichern nicht möglich'); } }
+
+const subj = id => S.subjects[id] || {name:'Fach',short:'?',color:'#94a3b8'};
+const examSubj = e => S.subjects[e.subj] ? S.subjects[e.subj] : {name:e.subjName||'Fach',short:e.subjName||'?',color:e.subjColor||'#94a3b8'};
+const getExam = id => S.exams.find(e=>e.id===id);
+
+function examStart(e){
+  const d = parseYmd(e.date); const [hh,mm] = PERIODS[e.from-1][0].split(':').map(Number);
+  d.setHours(hh,mm,0,0); return d;
+}
+function daysUntil(e, now){ return Math.round((parseYmd(e.date) - dayOnly(now)) / 864e5); }
+function isPast(e, now){ return now >= examStart(e); }
+function fragenDone(e){ return e.questions.length ? e.questions.every(q=>q.done) : !!e.noQuestions; }
+function selbsttestDone(e){ return e.tests.includes('g'); }
+function items(e){
+  return [
+    {k:'lz',done:!!e.lz},{k:'dl',done:!!e.dl},{k:'fk',done:fragenDone(e)},{k:'st',done:selbsttestDone(e)}
+  ].concat(e.custom.map(c=>({k:'c'+c.id,done:!!c.done})));
+}
+function progress(e){ const it = items(e); return Math.round(it.filter(i=>i.done).length / it.length * 100); }
+function colorClass(e, now){
+  const d = daysUntil(e, now);
+  if(d <= 1) return 'cd-red';
+  if(d <= 3) return 'cd-orange';
+  return 'cd-neutral';
+}
+function isEveningBefore(e, now){ return daysUntil(e,now) === 1 && now.getHours() >= 17; }
+function reviewedEveningBefore(e){
+  const prev = ymd(addDays(parseYmd(e.date), -1));
+  return e.reviews.some(ts => ymd(new Date(ts)) === prev || ymd(new Date(ts)) === e.date);
+}
+function upcoming(now){ return S.exams.filter(e=>!isPast(e,now)).sort((a,b)=>examStart(a)-examStart(b)); }
+function pastExams(now){ return S.exams.filter(e=>isPast(e,now)).sort((a,b)=>examStart(b)-examStart(a)); }
+
+/* ---------- UI-Zustand ---------- */
+const now0 = new Date();
+const UI = {
+  view:'home', prev:'home', examId:null, editMode:false, showDone:false,
+  week: weekdayIdx(now0) >= 5 ? addDays(monday(now0),7) : monday(now0)
+};
+
+/* ---------- Countdown ---------- */
+function cdParts(e, now){
+  let ms = examStart(e) - now; if(ms < 0) ms = 0;
+  const s = Math.floor(ms/1000);
+  return {d:Math.floor(s/86400), h:Math.floor(s%86400/3600), m:Math.floor(s%3600/60), s:s%60, over: examStart(e) <= now};
+}
+function cdHTML(e, style, now){
+  const p = cdParts(e, now);
+  if(p.over) return '<div class="cd-past">✓ Vorbei</div>';
+  const cc = colorClass(e, now);
+  if(style === 'big'){
+    return '<div class="cd-big '+cc+'">'+
+      '<div class="cd-box"><b>'+p.d+'</b><span>'+(p.d===1?'Tag':'Tage')+'</span></div>'+
+      '<div class="cd-box"><b>'+pad(p.h)+'</b><span>Std</span></div>'+
+      '<div class="cd-box"><b>'+pad(p.m)+'</b><span>Min</span></div>'+
+      '<div class="cd-box"><b>'+pad(p.s)+'</b><span>Sek</span></div></div>';
+  }
+  return '<span class="cd-small '+cc+'"><b>'+p.d+'</b> T&nbsp; <b>'+pad(p.h)+'</b> Std&nbsp; <b>'+pad(p.m)+'</b> Min&nbsp; <b>'+pad(p.s)+'</b> Sek</span>';
+}
+function cdSlot(e, style){ return '<div data-cd="'+e.id+'" data-style="'+style+'">'+cdHTML(e, style, new Date())+'</div>'; }
+
+/* ---------- Render ---------- */
+const $app = document.getElementById('app');
+function render(){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === (UI.view==='exam' ? UI.prev : UI.view)));
+  const now = new Date();
+  if(UI.view === 'home') $app.innerHTML = renderHome(now);
+  else if(UI.view === 'plan') $app.innerHTML = renderPlan(now);
+  else if(UI.view === 'list') $app.innerHTML = renderList(now);
+  else if(UI.view === 'exam'){
+    const e = getExam(UI.examId);
+    if(!e){ UI.view = UI.prev; return render(); }
+    $app.innerHTML = renderExam(e, now);
+  }
+}
+
+function examHeadRow(e, now){
+  const sj = examSubj(e); const st = examStart(e);
+  return '<div class="row" style="align-items:flex-start">'+
+    '<div style="flex:1;min-width:0"><div class="exam-title">'+esc(sj.name)+'</div>'+
+    (e.topic ? '<div style="font-weight:600;margin-top:1px">'+esc(e.topic)+'</div>' : '')+
+    '<div class="exam-meta">'+DAY_LONG[weekdayIdx(st)]+', '+fmtDateY(st)+' · '+periodLabel(e.from,e.to)+' · '+PERIODS[e.from-1][0]+' Uhr</div></div></div>';
+}
+function progressRow(e){
+  const p = progress(e);
+  return '<div class="row" style="margin-top:10px"><div class="pbar'+(p===100?' done':'')+'" style="flex:1"><i style="width:'+p+'%"></i></div><div class="pct">'+p+' %</div></div>';
+}
+
+const GOALS = {
+  1:[['lz','Lernzettel erstellen'],['dl','Durchlesen']],
+  2:[['fk','Fragen klären'],['st1','1. Selbsttest']],
+  3:[['stg','Selbsttest bis Grün'],['wd','Abends wiederholen']]
+};
+function goalDone(e,k){
+  switch(k){
+    case 'lz': return !!e.lz;
+    case 'dl': return !!e.dl;
+    case 'fk': return fragenDone(e);
+    case 'st1': return e.tests.length > 0;
+    case 'stg': return selbsttestDone(e);
+    case 'wd': return reviewedEveningBefore(e);
+  }
+  return false;
+}
+function goalHTML(e,k,label){
+  const ok = goalDone(e,k);
+  return '<div class="goal'+(ok?' ok':'')+'"><span class="ck">'+(ok?'✓':'')+'</span><span class="gl">'+label+'</span></div>';
+}
+
+function renderHome(now){
+  const up = upcoming(now);
+  const active = up.filter(e => daysUntil(e,now) <= 3);
+  const hour = now.getHours();
+  const greet = hour < 11 ? 'Guten Morgen!' : hour < 18 ? 'Hallo!' : 'Guten Abend!';
+  let h = '<div class="sub">'+DAY_LONG[weekdayIdx(now)]+', '+fmtDateY(now)+'</div><h1>'+greet+'</h1>';
+
+  if(active.length){
+    h += '<div class="row" style="margin:6px 0 14px;flex-wrap:wrap"><span class="sub" style="font-weight:600">Heute dran</span>';
+    if(active.length > 1) h += '<span class="chip info-chip">ℹ️ '+active.length+' Überprüfungen gleichzeitig</span>';
+    h += '</div>';
+    active.forEach(e => {
+      const d = daysUntil(e, now); const p = progress(e); const sj = examSubj(e);
+      const tag = 4 - d; // 1..3, 4 = heute
+      let badge;
+      if(d === 0) badge = '<span class="hero-badge go">Heute ist es so weit – viel Erfolg! 🍀</span>';
+      else if(p === 100) badge = '<span class="hero-badge go">Fertig gelernt! 🎉</span>';
+      else if(tag === 1 || p === 0) badge = '<span class="hero-badge">🚀 Beginne heute!</span>';
+      else badge = '<span class="hero-badge calm">Tag '+tag+' von 3'+(tag===3?' · Vortag':'')+'</span>';
+
+      h += '<button class="card xitem" data-a="open" data-id="'+e.id+'"><span class="stripe" style="background:'+sj.color+'"></span>'+
+        '<div style="padding-left:4px">'+badge+'<div style="height:10px"></div>'+examHeadRow(e,now)+cdSlot(e,'big')+progressRow(e);
+      if(d >= 1){
+        h += '<div class="goals"><div class="goals-h">Tagesziel · Tag '+tag+'</div>';
+        GOALS[tag].forEach(([k,l]) => h += goalHTML(e,k,l));
+        const open = [];
+        for(let t=1;t<tag;t++) GOALS[t].forEach(([k,l]) => { if(!goalDone(e,k)) open.push(l); });
+        if(open.length) h += '<div class="later">Noch offen: '+open.map(esc).join(', ')+'</div>';
+        h += '</div>';
+      } else {
+        h += '<div class="goals"><div class="goals-h">Heute</div><div class="goal">Kurz durchatmen – du hast dich vorbereitet. 💪</div></div>';
+      }
+      h += '</div></button>';
+    });
+    const next = up.find(e => daysUntil(e,now) > 3);
+    if(next){
+      h += '<h2>Als Nächstes</h2>'+listCard(next, now);
+    }
+  } else if(up.length){
+    const next = up[0]; const sj = examSubj(next);
+    h += '<div class="card" style="text-align:center;padding:20px"><div style="font-size:40px">🌿</div><div style="font-weight:750;font-size:18px">Gerade steht nichts an</div><div class="sub">Genieß die freie Zeit! Hier ist deine nächste Überprüfung:</div></div>';
+    h += '<h2>Nächste Überprüfung</h2>';
+    h += '<button class="card xitem" data-a="open" data-id="'+next.id+'"><span class="stripe" style="background:'+sj.color+'"></span><div style="padding-left:4px">'+
+      examHeadRow(next,now)+cdSlot(next,'big')+progressRow(next)+
+      '<div class="sub" style="margin-top:8px">3 Tage vorher erscheint sie hier mit deinen Tageszielen.</div></div></button>';
+  } else {
+    h += '<div class="card empty"><div class="big">📚</div><div style="font-weight:750;font-size:18px;margin:6px 0">Noch keine Überprüfung eingetragen</div>'+
+      '<div class="sub" style="margin-bottom:16px">Tippe im Stundenplan auf eine Stunde, um eine Arbeit oder einen Test einzutragen.</div>'+
+      '<button class="btn" data-a="tab" data-v="plan">📅 Zum Stundenplan</button></div>';
+  }
+  return h;
+}
+
+function listCard(e, now){
+  const sj = examSubj(e);
+  return '<button class="card xitem" data-a="open" data-id="'+e.id+'"><span class="stripe" style="background:'+sj.color+'"></span><div style="padding-left:4px">'+
+    examHeadRow(e,now)+'<div style="margin-top:10px">'+cdSlot(e,'small')+'</div>'+progressRow(e)+'</div></button>';
+}
+
+function renderList(now){
+  const up = upcoming(now), past = pastExams(now);
+  let h = '<div class="row"><h1 style="flex:1">Meine Überprüfungen</h1></div>';
+  h += '<button class="btn ghost full" style="margin:12px 0 4px" data-a="newExam">＋ Neue Überprüfung</button>';
+  h += '<h2>Kommend'+(up.length?' ('+up.length+')':'')+'</h2>';
+  if(!up.length) h += '<div class="card empty"><div class="big">✨</div><div class="sub">Keine kommenden Überprüfungen.</div></div>';
+  up.forEach(e => h += listCard(e, now));
+  h += '<button class="section-toggle" data-a="toggleDone">'+(UI.showDone?'▾':'▸')+' Erledigt <span class="sub" style="font-weight:600">('+past.length+')</span></button>';
+  if(UI.showDone){
+    if(!past.length) h += '<div class="sub" style="padding:0 4px 10px">Noch nichts erledigt.</div>';
+    past.forEach(e => {
+      const sj = examSubj(e); const p = progress(e);
+      h += '<button class="card xitem done-item" data-a="open" data-id="'+e.id+'"><span class="stripe" style="background:'+sj.color+'"></span><div style="padding-left:4px">'+
+        examHeadRow(e,now)+'<div class="row" style="margin-top:8px"><span class="chip" style="background:#e6f9ee;color:#15803d">✓ Erledigt</span><span class="sub">'+p+' % gelernt'+(e.reviews.length?' · '+e.reviews.length+'× wiederholt':'')+'</span></div></div></button>';
+    });
+  }
+  return h;
+}
+
+function renderPlan(now){
+  const mon = UI.week, fri = addDays(mon,4);
+  const todayStr = ymd(now);
+  let h = '<div class="row"><h1 style="flex:1">Stundenplan</h1>'+
+    '<button class="btn small '+(UI.editMode?'':'ghost')+'" data-a="toggleEdit">'+(UI.editMode?'✓ Fertig':'✏️ Bearbeiten')+'</button></div>';
+  h += '<div class="weeknav">'+
+    '<button class="iconbtn" data-a="week" data-d="-1" aria-label="Vorherige Woche">‹</button>'+
+    '<div class="mid"><div class="kw">KW '+isoWeek(mon)+'</div><div class="sub">'+fmtDate(mon)+' – '+fmtDateY(fri)+'</div></div>'+
+    '<button class="iconbtn" data-a="week" data-d="1" aria-label="Nächste Woche">›</button>'+
+    '<label class="iconbtn datepick" aria-label="Datum wählen">🗓️<input type="date" id="datePick" value="'+ymd(mon)+'"></label>'+
+    '<button class="iconbtn" data-a="thisWeek" aria-label="Diese Woche" style="font-size:12px;font-weight:800;width:auto;padding:0 10px">Heute</button>'+
+    '</div>';
+  if(UI.editMode){
+    h += '<div class="edit-banner">Tippe auf eine Stunde zum Ändern oder auf ein freies Feld <b>＋</b>, um eine Stunde hinzuzufügen. Änderungen gelten für jede Woche.'+
+      '<div style="margin-top:8px"><button class="btn small" data-a="subjects">🎨 Fächer &amp; Farben</button></div></div>';
+  }
+  h += '<div class="grid'+(UI.editMode?' editing':'')+'">';
+  h += '<div></div>';
+  for(let d=0; d<5; d++){
+    const dt = addDays(mon,d);
+    h += '<div class="gh'+(ymd(dt)===todayStr?' today':'')+'" style="grid-column:'+(d+2)+';grid-row:1"><b>'+DAY_SHORT[d]+'</b>'+fmtDate(dt)+'</div>';
+  }
+  for(let p=1; p<=8; p++){
+    h += '<div class="gp" style="grid-column:1;grid-row:'+(p+1)+'">'+p+'<small>'+PERIODS[p-1][0]+'</small></div>';
+  }
+  for(let d=0; d<5; d++){
+    const dt = addDays(mon,d), ds = ymd(dt);
+    const covered = new Array(9).fill(false);
+    S.timetable[d].forEach(b => {
+      for(let p=b.from;p<=b.to;p++) covered[p]=true;
+      const sj = subj(b.subj);
+      const ex = S.exams.find(e => e.date===ds && e.from===b.from);
+      const pastDay = dt < dayOnly(now);
+      h += '<button class="lesson'+(ex?' has-exam':'')+(pastDay?' past-day':'')+'" data-a="lesson" data-day="'+d+'" data-bid="'+b.id+'" '+
+        'style="grid-column:'+(d+2)+';grid-row:'+(b.from+1)+' / '+(b.to+2)+';background:'+sj.color+';color:'+textColor(sj.color)+'">'+
+        esc(sj.short||sj.name)+(b.to>b.from?'<span class="ltime">'+PERIODS[b.from-1][0]+'</span>':'')+
+        (ex ? '<span class="xtag">'+(isPast(ex,now)?'✓':'📝')+'</span><span class="xbar">'+(isPast(ex,now)?'ERLEDIGT':'TEST')+'</span>' : '')+
+        '</button>';
+    });
+    for(let p=1;p<=8;p++) if(!covered[p]){
+      h += UI.editMode
+        ? '<button class="free" data-a="addLesson" data-day="'+d+'" data-p="'+p+'" style="grid-column:'+(d+2)+';grid-row:'+(p+1)+'">＋</button>'
+        : '<div class="free" style="grid-column:'+(d+2)+';grid-row:'+(p+1)+'"></div>';
+    }
+  }
+  h += '</div>';
+  if(!UI.editMode) h += '<div class="sub" style="text-align:center;margin-top:12px">Tippe auf eine Stunde, um eine Überprüfung einzutragen.</div>';
+  return h;
+}
+
+function renderExam(e, now){
+  const sj = examSubj(e); const st = examStart(e); const p = progress(e); const past = isPast(e,now);
+  const fg = textColor(sj.color);
+  let h = '<button class="back" data-a="back">‹ Zurück</button>';
+  h += '<div class="dhead" style="background:linear-gradient(135deg,'+sj.color+','+sj.color+'cc);color:'+fg+'">'+
+    '<div class="row"><div style="flex:1;min-width:0"><div class="t">'+esc(sj.name)+'</div>'+
+    (e.topic?'<div style="font-weight:650;font-size:16px">'+esc(e.topic)+'</div>':'')+
+    '<div class="m">'+DAY_LONG[weekdayIdx(st)]+', '+fmtDateY(st)+' · '+periodLabel(e.from,e.to)+' · '+PERIODS[e.from-1][0]+' Uhr</div></div>'+
+    '<button class="iconbtn" data-a="editExam" data-id="'+e.id+'" aria-label="Bearbeiten">✏️</button></div></div>';
+
+  h += '<div class="card"><div class="sub" style="font-weight:700">'+(past?'Überprüfung':'Noch bis zum Start')+'</div>'+cdSlot(e,'big')+'</div>';
+
+  h += '<div class="card"><div class="row"><div style="font-weight:750;font-size:17px;flex:1">Fortschritt</div></div>'+progressRow(e)+
+    (p===100?'<div class="finished">🎉 Fertig gelernt!</div>':'')+'</div>';
+
+  // Wiederholen
+  const evening = isEveningBefore(e, now) && !past;
+  if(p === 100 || evening || e.reviews.length){
+    h += '<button class="review'+(evening?' glow':'')+'" data-a="review"><span class="ri">🔁</span><span style="flex:1"><div class="rt">Wiederholen'+(evening?' – jetzt!':'')+'</div>'+
+      '<div class="rc">'+(e.reviews.length ? e.reviews.length+'× wiederholt' : 'Noch nicht wiederholt')+' · zählt nicht zu den Prozenten</div></span>'+
+      '<span style="font-size:26px;font-weight:900">'+e.reviews.length+'</span></button>';
+  }
+
+  // Checkliste
+  h += '<div class="card"><div style="font-weight:750;font-size:17px;margin-bottom:8px">Checkliste</div>';
+  // 1 Lernzettel
+  h += ciHead('lz', e.lz, '1. Lernzettel erstellen', 'Machst du separat mit KI');
+  // 2 Durchlesen
+  h += '<div class="ci">'+ciHeadInner('dl', e.dl, '2. Durchlesen', 'Alles Unklare kommt in die Fragen-Box')+
+    '<div class="ci-body"><div class="qbox"><div class="qbox-h">❓ Fragen-Box</div>'+
+    '<form class="inrow" data-form="addQ"><input id="qIn" placeholder="Was ist unklar?" autocomplete="off" enterkeyhint="done"><button class="btn small" type="submit">＋</button></form>';
+  e.questions.forEach(q => h += '<div class="qitem"><span class="qt'+(q.done?' on':'')+'">'+esc(q.text)+'</span><button class="del" data-a="delQ" data-q="'+q.id+'" aria-label="Löschen">✕</button></div>');
+  h += '</div></div></div>';
+  // 3 Fragen klären
+  const fd = fragenDone(e);
+  if(e.questions.length){
+    const n = e.questions.filter(q=>q.done).length;
+    h += '<div class="ci">'+ciHeadInner('fk', fd, '3. Fragen klären', n+' von '+e.questions.length+' geklärt', true)+'<div class="ci-body">';
+    e.questions.forEach(q => h += '<button class="qitem" style="width:100%;text-align:left" data-a="toggleQ" data-q="'+q.id+'"><span class="smallbox'+(q.done?' on':'')+'">'+(q.done?'✓':'')+'</span><span class="qt'+(q.done?' on':'')+'">'+esc(q.text)+'</span></button>');
+    h += '</div></div>';
+  } else {
+    h += ciHead('fk', fd, '3. Fragen klären', 'Keine Fragen? Dann direkt abhaken.');
+  }
+  // 4 Selbsttest
+  const sd = selbsttestDone(e);
+  const status = sd ? '<span class="status ok">Sitzt! ✓</span>' : e.tests.length ? '<span class="status again">Nochmal testen</span>' : '<span class="status none">Noch kein Versuch</span>';
+  h += '<div class="ci">'+ciHeadInner('st', sd, '4. Selbsttest', 'Erst bei Grün abgehakt', true)+
+    '<div class="ci-body">'+status+
+    (e.tests.length?'<div class="attempts">'+e.tests.map(t=>({r:'🔴',y:'🟡',g:'🟢'})[t]).join('')+'</div>':'')+
+    '<div class="sub" style="margin-top:6px">Wie lief dein Versuch?</div>'+
+    '<div class="tbtns"><button class="tbtn r" data-a="test" data-t="r"><span class="e">🔴</span>Viel nicht gewusst</button>'+
+    '<button class="tbtn y" data-a="test" data-t="y"><span class="e">🟡</span>Teilweise</button>'+
+    '<button class="tbtn g" data-a="test" data-t="g"><span class="e">🟢</span>Sitzt</button></div>'+
+    (e.tests.length?'<button class="sub" style="margin-top:8px;text-decoration:underline" data-a="undoTest">Letzten Versuch entfernen</button>':'')+
+    '</div></div>';
+  // Eigene Punkte
+  e.custom.forEach((c,i) => {
+    h += '<div class="ci"><div class="ci-head"><button class="cbox'+(c.done?' on':'')+'" data-a="toggleC" data-c="'+c.id+'">'+(c.done?'✓':'')+'</button>'+
+      '<div style="flex:1;min-width:0"><div class="ci-title'+(c.done?' on':'')+'" style="word-break:break-word">'+(5+i)+'. '+esc(c.text)+'</div></div>'+
+      '<button class="del" data-a="delC" data-c="'+c.id+'" aria-label="Löschen">✕</button></div></div>';
+  });
+  h += '<div class="ci"><form class="inrow" data-form="addC"><input id="cIn" placeholder="Eigenen Punkt ergänzen …" autocomplete="off" enterkeyhint="done"><button class="btn small" type="submit">＋</button></form></div>';
+  h += '</div>';
+
+  h += '<div class="btns" style="margin-bottom:10px"><button class="btn ghost full" data-a="editExam" data-id="'+e.id+'">✏️ Bearbeiten</button>'+
+    '<button class="btn danger full" data-a="delExam" data-id="'+e.id+'">🗑️ Löschen</button></div>';
+  return h;
+}
+function ciHeadInner(k, on, title, hint, locked){
+  return '<div class="ci-head"><button class="cbox'+(on?' on':'')+(locked?' locked':'')+'" data-a="check" data-k="'+k+'">'+(on?'✓':'')+'</button>'+
+    '<div style="flex:1;min-width:0"><div class="ci-title'+(on?' on':'')+'">'+title+'</div>'+(hint?'<div class="ci-hint">'+hint+'</div>':'')+'</div></div>';
+}
+function ciHead(k,on,title,hint,locked){ return '<div class="ci">'+ciHeadInner(k,on,title,hint,locked)+'</div>'; }
+
+/* ---------- Mutationen ---------- */
+function mutateExam(e, fn){
+  const before = progress(e);
+  fn(e); save();
+  const after = progress(e);
+  render();
+  if(before < 100 && after === 100) celebrate();
+}
+
+/* ---------- Sheet ---------- */
+const $wrap = document.getElementById('sheetWrap'), $sheet = document.getElementById('sheet');
+function openSheet(html){ $sheet.innerHTML = '<div class="grab"></div>'+html; $wrap.classList.add('open'); }
+function closeSheet(){ $wrap.classList.remove('open'); }
+$wrap.addEventListener('click', ev => { if(ev.target === $wrap) closeSheet(); });
+
+function lessonSheet(day, bid){
+  const b = S.timetable[day].find(x=>x.id===bid); if(!b) return;
+  if(UI.editMode) return lessonEditSheet(day, b);
+  const dt = addDays(UI.week, day), ds = ymd(dt), sj = subj(b.subj);
+  const ex = S.exams.find(e => e.date===ds && e.from===b.from);
+  let h = '<div class="row"><span class="subj-dot" style="background:'+sj.color+';width:16px;height:16px"></span><h3>'+esc(sj.name)+'</h3></div>'+
+    '<div class="sub">'+DAY_LONG[day]+', '+fmtDateY(dt)+' · '+periodLabel(b.from,b.to)+' · '+PERIODS[b.from-1][0]+'–'+PERIODS[b.to-1][1]+' Uhr</div>';
+  if(ex){
+    const p = progress(ex);
+    h += '<div class="exam-in-sheet"><div style="font-weight:750">📝 Überprüfung'+(ex.topic?': '+esc(ex.topic):'')+'</div>'+
+      '<div style="margin-top:8px">'+cdSlot(ex,'small')+'</div>'+
+      '<div class="row" style="margin-top:8px"><div class="pbar'+(p===100?' done':'')+'" style="flex:1"><i style="width:'+p+'%"></i></div><div class="pct">'+p+' %</div></div></div>'+
+      '<div class="btns"><button class="btn full" data-a="open" data-id="'+ex.id+'">Öffnen</button>'+
+      '<button class="btn ghost full" data-a="editExam" data-id="'+ex.id+'">✏️ Bearbeiten</button>'+
+      '<button class="btn danger full" data-a="delExam" data-id="'+ex.id+'">🗑️ Löschen</button></div>';
+  } else {
+    h += '<form data-form="quickAdd" data-day="'+day+'" data-bid="'+bid+'">'+
+      '<div class="field"><label>Thema (optional)</label><input id="topicIn" placeholder="z. B. Vokabeln Lektion 4" autocomplete="off" enterkeyhint="done"></div>'+
+      '<div class="btns"><button class="btn full" type="submit">📝 Überprüfung eintragen</button>'+
+      '<button class="btn ghost full" type="button" data-a="close">Abbrechen</button></div></form>';
+  }
+  openSheet(h);
+}
+
+function blocksForDate(ds){
+  const d = parseYmd(ds); const wd = weekdayIdx(d);
+  if(wd > 4) return [];
+  return S.timetable[wd].slice().sort((a,b)=>a.from-b.from);
+}
+function examFormSheet(e){
+  const isNew = !e;
+  const date = e ? e.date : ymd(new Date());
+  openSheet('<h3>'+(isNew?'Neue Überprüfung':'Überprüfung bearbeiten')+'</h3>'+
+    '<form data-form="examForm" data-id="'+(e?e.id:'')+'">'+
+    '<div class="field"><label>Datum</label><input type="date" id="exDate" value="'+date+'" required></div>'+
+    '<div class="field"><label>Stunde</label><select id="exBlock"></select><div class="sub" id="exNoBlock" style="display:none;margin-top:6px">An diesem Tag hast du keinen Unterricht.</div></div>'+
+    '<div class="field"><label>Thema (optional)</label><input id="exTopic" value="'+esc(e?e.topic:'')+'" placeholder="z. B. Bruchrechnung" autocomplete="off"></div>'+
+    '<div class="btns"><button class="btn full" type="submit">Speichern</button><button class="btn ghost full" type="button" data-a="close">Abbrechen</button></div></form>');
+  const fill = () => {
+    const ds = document.getElementById('exDate').value; const sel = document.getElementById('exBlock');
+    const bl = ds ? blocksForDate(ds) : [];
+    sel.innerHTML = bl.map(b => '<option value="'+b.id+'">'+periodLabel(b.from,b.to)+' · '+esc(subj(b.subj).name)+' ('+PERIODS[b.from-1][0]+')</option>').join('');
+    sel.style.display = bl.length ? '' : 'none';
+    document.getElementById('exNoBlock').style.display = bl.length ? 'none' : '';
+    if(e && ds === e.date){ const m = bl.find(b=>b.from===e.from); if(m) sel.value = m.id; }
+  };
+  document.getElementById('exDate').addEventListener('change', fill);
+  fill();
+}
+
+function lessonEditSheet(day, b, presetP){
+  const isNew = !b;
+  const from = b ? b.from : presetP, to = b ? b.to : presetP;
+  const subjOpts = Object.entries(S.subjects).sort((a,c)=>a[1].name.localeCompare(c[1].name,'de'))
+    .map(([id,s]) => '<option value="'+id+'"'+(b&&b.subj===id?' selected':'')+'>'+esc(s.name)+'</option>').join('');
+  const pOpts = sel => [1,2,3,4,5,6,7,8].map(p => '<option value="'+p+'"'+(p===sel?' selected':'')+'>'+p+'. Std ('+PERIODS[p-1][0]+')</option>').join('');
+  openSheet('<h3>'+(isNew?'Stunde hinzufügen':'Stunde bearbeiten')+'</h3><div class="sub">'+DAY_LONG[day]+' · gilt für jede Woche</div>'+
+    '<form data-form="lessonForm" data-day="'+day+'" data-bid="'+(b?b.id:'')+'">'+
+    '<div class="field"><label>Fach</label><select id="lsSubj">'+subjOpts+'</select></div>'+
+    '<div class="field"><label>Tag</label><select id="lsDay">'+DAY_LONG.slice(0,5).map((n,i)=>'<option value="'+i+'"'+(i===day?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'+
+    '<div class="two"><div class="field"><label>Von</label><select id="lsFrom">'+pOpts(from)+'</select></div>'+
+    '<div class="field"><label>Bis</label><select id="lsTo">'+pOpts(to)+'</select></div></div>'+
+    '<div class="sub">Für eine Doppelstunde z. B. „1.“ bis „2.“ wählen.</div>'+
+    '<div class="btns"><button class="btn full" type="submit">Speichern</button>'+
+    (b?'<button class="btn danger full" type="button" data-a="delLesson" data-day="'+day+'" data-bid="'+b.id+'">🗑️ Stunde löschen</button>':'')+
+    '<button class="btn ghost full" type="button" data-a="subjects">🎨 Fächer &amp; Farben verwalten</button>'+
+    '<button class="btn ghost full" type="button" data-a="close">Abbrechen</button></div></form>');
+}
+
+function subjectsSheet(){
+  const list = Object.entries(S.subjects).sort((a,c)=>a[1].name.localeCompare(c[1].name,'de'));
+  openSheet('<h3>Fächer &amp; Farben</h3><div class="sub">Tippe auf ein Fach, um Name oder Farbe zu ändern.</div><div style="margin-top:8px">'+
+    list.map(([id,s]) => '<button class="subjrow" data-a="editSubj" data-sid="'+id+'"><span class="subj-dot" style="background:'+s.color+';width:22px;height:22px;border-radius:7px"></span>'+
+      '<span style="flex:1;font-weight:650">'+esc(s.name)+'</span><span class="sub">'+esc(s.short)+' ›</span></button>').join('')+
+    '</div><div class="btns"><button class="btn full" data-a="editSubj" data-sid="">＋ Neues Fach</button><button class="btn ghost full" data-a="close">Fertig</button></div>');
+}
+function subjEditSheet(sid){
+  const s = sid ? S.subjects[sid] : {name:'',short:'',color:PALETTE[Object.keys(S.subjects).length % PALETTE.length]};
+  openSheet('<h3>'+(sid?'Fach bearbeiten':'Neues Fach')+'</h3><form data-form="subjForm" data-sid="'+(sid||'')+'">'+
+    '<div class="field"><label>Name</label><input id="sjName" value="'+esc(s.name)+'" required placeholder="z. B. Latein"></div>'+
+    '<div class="field"><label>Kurzname im Plan</label><input id="sjShort" value="'+esc(s.short)+'" maxlength="8" placeholder="z. B. Lat."></div>'+
+    '<div class="field"><label>Farbe</label><div class="palette">'+
+    PALETTE.map(c => '<button type="button" class="sw'+(c.toLowerCase()===s.color.toLowerCase()?' on':'')+'" style="background:'+c+'" data-a="pickColor" data-c="'+c+'"></button>').join('')+
+    '</div><input type="hidden" id="sjColor" value="'+s.color+'"></div>'+
+    '<div class="btns"><button class="btn full" type="submit">Speichern</button>'+
+    (sid?'<button class="btn danger full" type="button" data-a="delSubj" data-sid="'+sid+'">🗑️ Fach löschen</button>':'')+
+    '<button class="btn ghost full" type="button" data-a="subjects">Zurück</button></div></form>');
+}
+
+/* ---------- Events ---------- */
+function go(view){ UI.view = view; closeSheet(); render(); window.scrollTo(0,0); }
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-a]'); if(!t) return;
+  const a = t.dataset.a;
+  const e = UI.view==='exam' ? getExam(UI.examId) : null;
+  switch(a){
+    case 'tab': UI.editMode = false; go(t.dataset.v); break;
+    case 'open': UI.prev = UI.view==='exam' ? UI.prev : UI.view; UI.examId = t.dataset.id; go('exam'); break;
+    case 'back': go(UI.prev); break;
+    case 'close': closeSheet(); break;
+    case 'week': UI.week = addDays(UI.week, 7*Number(t.dataset.d)); render(); break;
+    case 'thisWeek': { const n=new Date(); UI.week = weekdayIdx(n)>=5 ? addDays(monday(n),7) : monday(n); render(); break; }
+    case 'toggleEdit': UI.editMode = !UI.editMode; render(); break;
+    case 'toggleDone': UI.showDone = !UI.showDone; render(); break;
+    case 'lesson': lessonSheet(Number(t.dataset.day), t.dataset.bid); break;
+    case 'addLesson': lessonEditSheet(Number(t.dataset.day), null, Number(t.dataset.p)); break;
+    case 'delLesson': {
+      const d = Number(t.dataset.day);
+      if(confirm('Diese Stunde aus dem Stundenplan löschen?')){ S.timetable[d] = S.timetable[d].filter(b=>b.id!==t.dataset.bid); save(); closeSheet(); render(); }
+      break;
+    }
+    case 'subjects': subjectsSheet(); break;
+    case 'editSubj': subjEditSheet(t.dataset.sid); break;
+    case 'pickColor':
+      document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on', s===t));
+      document.getElementById('sjColor').value = t.dataset.c; break;
+    case 'delSubj': {
+      const sid = t.dataset.sid; const used = S.timetable.some(d=>d.some(b=>b.subj===sid));
+      if(confirm(used ? 'Fach löschen? Es wird auch aus dem Stundenplan entfernt.' : 'Fach löschen?')){
+        S.exams.forEach(x => { if(x.subj===sid){ x.subjName = S.subjects[sid].name; x.subjColor = S.subjects[sid].color; } });
+        delete S.subjects[sid];
+        S.timetable = S.timetable.map(d => d.filter(b=>b.subj!==sid));
+        save(); subjectsSheet(); render();
+      }
+      break;
+    }
+    case 'newExam': examFormSheet(null); break;
+    case 'editExam': examFormSheet(getExam(t.dataset.id)); break;
+    case 'delExam': {
+      const x = getExam(t.dataset.id); if(!x) break;
+      if(confirm('Überprüfung „'+examSubj(x).name+(x.topic?' – '+x.topic:'')+'“ wirklich löschen?')){
+        S.exams = S.exams.filter(y=>y.id!==x.id); save(); closeSheet();
+        if(UI.view==='exam') go(UI.prev); else render();
+        toast('Gelöscht');
+      }
+      break;
+    }
+    case 'check': {
+      if(!e) break; const k = t.dataset.k;
+      if(k==='lz') mutateExam(e, x => x.lz = !x.lz);
+      else if(k==='dl') mutateExam(e, x => x.dl = !x.dl);
+      else if(k==='fk'){
+        if(e.questions.length) toast('Hake die einzelnen Fragen ab 👇');
+        else mutateExam(e, x => x.noQuestions = !x.noQuestions);
+      }
+      else if(k==='st') toast(selbsttestDone(e) ? 'Sitzt schon! 🟢' : 'Mach einen Selbsttest und tippe dann auf 🟢, wenn er sitzt');
+      break;
+    }
+    case 'toggleQ': if(e) mutateExam(e, x => { const q = x.questions.find(q=>q.id===t.dataset.q); if(q) q.done = !q.done; }); break;
+    case 'delQ': if(e) mutateExam(e, x => x.questions = x.questions.filter(q=>q.id!==t.dataset.q)); break;
+    case 'test': if(e) mutateExam(e, x => x.tests.push(t.dataset.t));
+      if(t.dataset.t==='g') toast('Super, das sitzt! 🟢'); else if(t.dataset.t==='y') toast('Schon gut dabei – nochmal testen! 🟡'); else toast('Kein Problem – nochmal anschauen und erneut testen 💪');
+      break;
+    case 'undoTest': if(e) mutateExam(e, x => x.tests.pop()); break;
+    case 'toggleC': if(e) mutateExam(e, x => { const c = x.custom.find(c=>c.id===t.dataset.c); if(c) c.done = !c.done; }); break;
+    case 'delC': if(e) mutateExam(e, x => x.custom = x.custom.filter(c=>c.id!==t.dataset.c)); break;
+    case 'review': if(e){ mutateExam(e, x => x.reviews.push(Date.now())); toast('🔁 '+e.reviews.length+'× wiederholt – stark!'); } break;
+  }
+});
+
+document.addEventListener('submit', ev => {
+  const f = ev.target.closest('[data-form]'); if(!f) return;
+  ev.preventDefault();
+  const kind = f.dataset.form;
+  const e = UI.view==='exam' ? getExam(UI.examId) : null;
+  if(kind === 'addQ' && e){
+    const v = document.getElementById('qIn').value.trim(); if(!v) return;
+    mutateExam(e, x => x.questions.push({id:uid(), text:v, done:false}));
+    const inp = document.getElementById('qIn'); if(inp) inp.focus();
+  }
+  else if(kind === 'addC' && e){
+    const v = document.getElementById('cIn').value.trim(); if(!v) return;
+    mutateExam(e, x => x.custom.push({id:uid(), text:v, done:false}));
+    const inp = document.getElementById('cIn'); if(inp) inp.focus();
+  }
+  else if(kind === 'quickAdd'){
+    const day = Number(f.dataset.day); const b = S.timetable[day].find(x=>x.id===f.dataset.bid); if(!b) return;
+    const ds = ymd(addDays(UI.week, day));
+    S.exams.push(newExam(ds, b, document.getElementById('topicIn').value.trim()));
+    save(); closeSheet(); render(); toast('📝 Überprüfung eingetragen');
+  }
+  else if(kind === 'examForm'){
+    const ds = document.getElementById('exDate').value;
+    const bid = document.getElementById('exBlock').value;
+    const b = ds && blocksForDate(ds).find(x=>x.id===bid);
+    if(!b){ toast('Bitte einen Tag mit Unterricht wählen'); return; }
+    const topic = document.getElementById('exTopic').value.trim();
+    const clash = S.exams.find(x => x.date===ds && x.from===b.from && x.id!==f.dataset.id);
+    if(clash){ toast('In dieser Stunde ist schon eine Überprüfung eingetragen'); return; }
+    if(f.dataset.id){
+      const x = getExam(f.dataset.id);
+      x.date = ds; x.from = b.from; x.to = b.to; x.subj = b.subj; x.topic = topic;
+      delete x.subjName; delete x.subjColor;
+      toast('Gespeichert ✓');
+    } else {
+      S.exams.push(newExam(ds, b, topic)); toast('📝 Überprüfung eingetragen');
+    }
+    save(); closeSheet(); render();
+  }
+  else if(kind === 'lessonForm'){
+    const oldDay = Number(f.dataset.day), bid = f.dataset.bid;
+    const day = Number(document.getElementById('lsDay').value);
+    let from = Number(document.getElementById('lsFrom').value), to = Number(document.getElementById('lsTo').value);
+    if(to < from){ const t=from; from=to; to=t; }
+    const sid = document.getElementById('lsSubj').value;
+    if(!sid){ toast('Bitte zuerst ein Fach anlegen'); return; }
+    const overlap = S.timetable[day].some(b => b.id!==bid && b.from<=to && b.to>=from);
+    if(overlap){ toast('Überschneidet sich mit einer anderen Stunde'); return; }
+    if(bid){ S.timetable[oldDay] = S.timetable[oldDay].filter(b=>b.id!==bid); }
+    S.timetable[day].push({id:bid||uid(), subj:sid, from, to});
+    S.timetable[day].sort((a,b)=>a.from-b.from);
+    save(); closeSheet(); render(); toast('Stundenplan gespeichert ✓');
+  }
+  else if(kind === 'subjForm'){
+    const name = document.getElementById('sjName').value.trim(); if(!name) return;
+    const short = document.getElementById('sjShort').value.trim() || name.slice(0,6);
+    const color = document.getElementById('sjColor').value;
+    const sid = f.dataset.sid || ('s'+uid());
+    S.subjects[sid] = {name, short, color};
+    save(); render(); subjectsSheet();
+  }
+});
+
+document.addEventListener('change', ev => {
+  if(ev.target.id === 'datePick' && ev.target.value){
+    const d = parseYmd(ev.target.value);
+    UI.week = weekdayIdx(d) >= 5 ? addDays(monday(d),7) : monday(d);
+    render();
+  }
+});
+
+function newExam(ds, b, topic){
+  return {id:uid(), date:ds, from:b.from, to:b.to, subj:b.subj, topic:topic||'', created:Date.now(),
+    lz:false, dl:false, questions:[], noQuestions:false, tests:[], custom:[], reviews:[]};
+}
+
+/* ---------- Toast ---------- */
+let toastT;
+function toast(msg){
+  const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+/* ---------- Konfetti ---------- */
+function celebrate(){
+  const c = document.createElement('div'); c.className = 'celebrate'; c.innerHTML = '<div>🎉 Fertig gelernt!</div>';
+  document.body.appendChild(c); setTimeout(()=>c.remove(), 2600);
+  const cv = document.getElementById('confetti'), ctx = cv.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = innerWidth*dpr; cv.height = innerHeight*dpr; ctx.scale(dpr,dpr);
+  const cols = ['#6c5ce7','#a66cff','#22c55e','#facc15','#ff8a00','#ef4444','#0ea5e9','#ec4899'];
+  const parts = Array.from({length:180}, () => ({
+    x: innerWidth/2 + (Math.random()-.5)*80, y: innerHeight*0.45,
+    vx: (Math.random()-.5)*14, vy: -Math.random()*16-6, w: 6+Math.random()*6, h: 8+Math.random()*8,
+    r: Math.random()*6.28, vr: (Math.random()-.5)*0.4, c: cols[Math.floor(Math.random()*cols.length)]
+  }));
+  const t0 = performance.now();
+  (function frame(t){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    parts.forEach(p => {
+      p.vy += 0.38; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+    });
+    if(t - t0 < 3500) requestAnimationFrame(frame); else ctx.clearRect(0,0,innerWidth,innerHeight);
+  })(t0);
+}
+
+/* ---------- Ticker ---------- */
+let lastMinuteKey = '';
+setInterval(() => {
+  const now = new Date();
+  document.querySelectorAll('[data-cd]').forEach(el => {
+    const x = getExam(el.dataset.cd); if(x) el.innerHTML = cdHTML(x, el.dataset.style, now);
+  });
+  // Einmal pro Minute neu zeichnen (Phasen, 17-Uhr-Hinweis), wenn gerade nichts eingegeben wird
+  const key = now.getHours()+':'+now.getMinutes();
+  if(key !== lastMinuteKey){
+    lastMinuteKey = key;
+    const typing = document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+    if(!typing && !$wrap.classList.contains('open')) render();
+  }
+}, 1000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && !$wrap.classList.contains('open')) render(); });
+
+render();
+})();
+</script>
+</body>
+</html>
